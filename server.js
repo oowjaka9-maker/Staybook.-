@@ -122,6 +122,13 @@ const server=http.createServer(async(req,res)=>{
     const role=db.users.length===0?'admin':(b.role==='host'?'host':'guest');
     const u={id:crypto.randomUUID(),name:b.name,email:b.email.toLowerCase(),password:hash(b.password),role,createdAt:new Date().toISOString()};
     db.users.push(u);await save(db);return send(res,201,{token:token({id:u.id,exp:Date.now()+7*86400000}),user:safe(u)});
+      }
+   if(p==='/api/login'&&req.method==='POST'){
+    const b=await body(req),u=db.users.find(x=>x.email===String(b.email||'').toLowerCase());
+    if(!u||!verify(b.password||'',u.password))return send(res,401,{error:'Неверный email или пароль.'});
+    return send(res,200,{token:token({id:u.id,exp:Date.now()+7*86400000}),user:safe(u)});
+   }
+    
          if(p==='/api/bookings'&&req.method==='POST'){
     if(!user)return send(res,401,{error:'Войдите в аккаунт для бронирования.'});
     const b=await body(req);
