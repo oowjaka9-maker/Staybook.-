@@ -122,22 +122,17 @@ const server=http.createServer(async(req,res)=>{
     const role=db.users.length===0?'admin':(b.role==='host'?'host':'guest');
     const u={id:crypto.randomUUID(),name:b.name,email:b.email.toLowerCase(),password:hash(b.password),role,createdAt:new Date().toISOString()};
     db.users.push(u);await save(db);return send(res,201,{token:token({id:u.id,exp:Date.now()+7*86400000}),user:safe(u)});
-   }
-   if(p==='/api/login'&&req.method==='POST'){
-    const b=await body(req),u=db.users.find(x=>x.email===String(b.email||'').toLowerCase());
-    if(!u||!verify(b.password||'',u.password))return send(res,401,{error:'Incorrect email or password.'});
-    return send(res,200,{token:token({id:u.id,exp:Date.now()+7*86400000}),user:safe(u)});
-   }
-   if(p==='/api/me'&&req.method==='GET')return user?send(res,200,safe(user)):send(res,401,{error:'Please sign in.'});
-   if(p==='/api/bookings'&&req.method==='POST'){
-    if(!user)return send(res,401,{error:'Please sign in to book.'});
+      if(p==='/api/bookings'&&req.method==='POST'){
+    if(!user)return send(res,401,{error:'Войдите в аккаунт для бронирования.'});
     const b=await body(req),hotel=db.hotels.find(h=>h.id===b.hotelId&&h.status==='approved'),n=dateNights(b.checkIn,b.checkOut),guests=Number(b.guests||1);
-    if(!hotel||!b.checkIn||!b.checkOut||n<1||n>30||!Number.isInteger(guests)||guests<1||guests>8)return send(res,400,{error:'Please choose valid dates and guest count.'});
+    const phone=String(b.phone||'').trim();
+    if(!hotel||!b.checkIn||!b.checkOut||n<1||n>30||!Number.isInteger(guests)||guests<1||guests>8)return send(res,400,{error:'Выберите корректные даты и количество гостей.'});
+    if(phone.length<7)return send(res,400,{error:'Укажите номер телефона для связи.'});
     const overlap=db.bookings.some(x=>x.hotelId===hotel.id&&x.status!=='cancelled'&&b.checkIn<x.checkOut&&b.checkOut>x.checkIn);
-    if(overlap)return send(res,409,{error:'Those dates are no longer available. Please choose other dates.'});
+    if(overlap)return send(res,409,{error:'Эти даты уже заняты. Выберите другие даты.'});
     const total=n*hotel.price,commission=Math.round(total*COMMISSION)/100;
-    const booking={id:'SB-'+crypto.randomUUID().slice(0,8).toUpperCase(),userId:user.id,hotelId:hotel.id,checkIn:b.checkIn,checkOut:b.checkOut,guests,total,commission,hostPayout:total-commission,status:'pending_payment',createdAt:new Date().toISOString()};
-    db.bookings.push(booking);await save(db);return send(res,201,{booking,notice:'Booking created. Payment is in demo mode; connect a payment provider before accepting real payments.'});
+    const booking={id:'SB-'+crypto.randomUUID().slice(0,8).toUpperCase(),userId:user.id,hotelId:hotel.id,checkIn:b.checkIn,checkOut:b.checkOut,guests,phone,comment:String(b.comment||'').trim(),total,commission,hostPayout:total-commission,status:'pending_payment',createdAt:new Date().toISOString()};
+    db.bookings.push(booking);await save(db);return send(res,201,{booking,notice:'Заявка на бронирование создана!'});
    }
    if(p==='/api/bookings'&&req.method==='GET'){
     if(!user)return send(res,401,{error:'Please sign in.'});
