@@ -1,14 +1,98 @@
 <!doctype html>
-<html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="description" content="Поиск и бронирование уютных отелей со Staybook."><title>Staybook — Найдите своё место</title><link rel="stylesheet" href="/styles.css"></head>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Staybook — Найдите своё место</title>
+  <link rel="stylesheet" href="/styles.css">
+</head>
 <body>
-<header class="topbar"><a class="brand" href="/">staybook<span>.</span></a><nav><a href="#stays">Отели</a><a href="#how">Как это работает</a></nav><div class="account" id="account"><button class="btn btn-outline" id="loginBtn">Войти</button><button class="btn btn-dark" id="registerBtn">Регистрация</button></div></header>
+<header class="topbar">
+  <a class="brand" href="/">staybook<span>.</span></a>
+  <nav>
+    <a href="#stays">Отели</a>
+    <a href="#how">Как это работает</a>
+    <a href="#" id="contractNav">Договор с отелем</a>
+  </nav>
+  <div class="account" id="account">
+    <button class="btn btn-outline" id="loginBtn">Войти</button>
+    <button class="btn btn-dark" id="registerBtn">Регистрация</button>
+  </div>
+</header>
+
 <main>
-<section class="hero"><div class="hero-copy"><div class="eyebrow">ЛУЧШИЙ СПОСОБ ОТДОХНУТЬ</div><h1>Найдите место,<br>где вам будет <i>хорошо.</i></h1><p>Продуманные отели, простое бронирование и больше времени для важных моментов.</p></div><div class="hero-photo"><img src="https://unsplash.com" alt="Красивый номер в отеле"><div class="photo-note"><span>✳</span><div><b>Остановитесь в особенном месте</b><small>Откройте для себя новый любимый отель</small></div></div></div></section>
-<section class="search-wrap"><form id="searchForm" class="search"><label><span>НАПРАВЛЕНИЕ</span><input id="destination" placeholder="Город или район" value=""></label><label><span>ЗАЕЗД</span><input id="checkIn" type="date" required></label><label><span>ВЫЕЗД</span><input id="checkOut" type="date" required></label><label><span>ГОСТИ</span><select id="guests"><option>1</option><option selected>2</option><option>3</option><option>4</option><option>5</option><option>6</option></select></label><button class="btn btn-dark search-btn">Найти отель <span>↗</span></button></form></section>
-<section class="section" id="stays"><div class="section-head"><div><div class="eyebrow">ОТОБРАННЫЕ МЕСТА</div><h2>Отели, ради которых стоит поехать.</h2><p>Комфорт, атмосфера и расположение, которое вам понравится.</p></div><div class="result-count" id="resultCount">Популярные варианты</div></div><div class="hotel-grid" id="hotels"><div class="loading">Ищем лучшие места…</div></div></section>
-<section class="how" id="how"><div><div class="eyebrow">ВСЁ ПРОСТО</div><h2>Хороший отдых.<br>Меньше шагов.</h2></div><div class="steps"><article><span>01</span><h3>Выберите место</h3><p>Ищите по городу и датам, чтобы найти жильё под ваши планы.</p></article><article><span>02</span><h3>Настройте детали</h3><p>Укажите даты заезда, количество гостей и проверьте итоговую стоимость.</p></article><article><span>03</span><h3>Всё готово</h3><p>Бронируйте надёжно и храните детали поездки в личном кабинете.</p></article></div></section>
-<section class="host-cta"><div><div class="eyebrow">ЕСТЬ ЖИЛЬЁ ДЛЯ ГОСТЕЙ?</div><h2>Пусть ваш отель<br>станет чьим-то <i>любимым.</i></h2><p>Разместите свой объект и принимайте гостей со всего мира.</p></div><button class="btn btn-light" id="partnerBtn">Стать партнёром ↗</button></section>
+  <section class="hero">
+    <div class="hero-copy">
+      <div class="eyebrow">БРОНИРОВАНИЕ БЕЗ ПРЕДОПЛАТЫ</div>
+      <h1>Найдите место,<br>где вам будет <i>хорошо.</i></h1>
+      <p>Проверенные отели и гостевые дома. Оставьте заявку на сайте — оплата при заселении.</p>
+    </div>
+    <div class="hero-photo">
+      <img src="https://unsplash.com" alt="Номер в отеле">
+      <div class="photo-note">
+        <span>✳</span>
+        <div><b>Остановитесь в особенном месте</b><small>Прямое бронирование без скрытых комиссий</small></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="search-wrap">
+    <form id="searchForm" class="search">
+      <label><span>НАПРАВЛЕНИЕ</span><input id="destination" placeholder="Город или район"></label>
+      <label><span>ЗАЕЗД</span><input id="checkIn" type="date" required></label>
+      <label><span>ВЫЕЗД</span><input id="checkOut" type="date" required></label>
+      <label><span>ГОСТИ</span><select id="guests"><option>1</option><option selected>2</option><option>3</option><option>4</option><option>5</option><option>6</option></select></label>
+      <button class="btn btn-dark search-btn">Найти отель <span>↗</span></button>
+    </form>
+  </section>
+
+  <section class="section" id="stays">
+    <div class="section-head">
+      <div>
+        <div class="eyebrow">ОТОБРАННЫЕ МЕСТА</div>
+        <h2>Отели, ради которых стоит поехать.</h2>
+        <p>Комфорт, гостеприимство и лучшее расположение.</p>
+      </div>
+      <div class="result-count" id="resultCount">Популярные варианты</div>
+    </div>
+    <div class="hotel-grid" id="hotels"><div class="loading">Загружаем отели…</div></div>
+  </section>
+
+  <section class="how" id="how">
+    <div>
+      <div class="eyebrow">КАК РАБОТАЕТ СЕРВИС</div>
+      <h2>Всё просто.<br>Для гостей и отелей.</h2>
+      <p style="margin-top:12px;opacity:0.85">Гости бронируют номера без предоплаты, а владельцы отелей платят комиссию 12% только за реальных заехавших гостей.</p>
+    </div>
+    <div class="steps">
+      <article><span>01</span><h3>Выбор и заявка</h3><p>Гость выбирает отель, даты и оставляет свой телефон на сайте без списания денег с карты.</p></article>
+      <article><span>02</span><h3>Звонок и заселение</h3><p>Администратор отеля связывается с гостем, подтверждает бронь и принимает оплату при заезде.</p></article>
+      <article><span>03</span><h3>Партнёрство 12%</h3><p>Отели размещаются бесплатно и платят 12% только с состоявшихся заездов. <a href="#" id="contractStep"><b>Открыть договор ↗</b></a></p></article>
+    </div>
+  </section>
+
+  <section class="host-cta">
+    <div>
+      <div class="eyebrow">ЕСТЬ ОТЕЛЬ ИЛИ ГОСТЕВОЙ ДОМ?</div>
+      <h2>Пусть ваш объект<br>станет чьим-то <i>любимым.</i></h2>
+      <p>Разместите жильё бесплатно, принимайте заявки напрямую и работайте по агентскому договору (комиссия 12%).</p>
+    </div>
+    <div style="display:flex;gap:10px;flex-wrap:wrap">
+      <button class="btn btn-light" id="partnerBtn">Стать партнёром ↗</button>
+      <button class="btn btn-outline" id="contractBtn" style="border-color:rgba(255,255,255,0.5);color:#fff">Договор с отелем</button>
+    </div>
+  </section>
 </main>
-<footer><a class="brand" href="/">staybook<span>.</span></a><span>Найдите своё место. Отдыхайте с удовольствием.</span><span>© 2027 Staybook</span></footer>
+
+<footer>
+  <a class="brand" href="/">staybook<span>.</span></a>
+  <a href="#" id="contractFoot" style="color:inherit;text-decoration:underline">Агентский договор для отелей (12%)</a>
+  <span>© 2027 Staybook</span>
+</footer>
+
 <div class="modal hidden" id="modal"><div class="modal-card"><button class="close" id="closeModal">×</button><div id="modalContent"></div></div></div>
-<div class="toast" id="toast"></div><script src="/app.js"></script></body></html>
+<div class="toast" id="toast"></div>
+<script src="/app.js"></script>
+</body>
+</html>
+
