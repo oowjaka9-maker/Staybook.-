@@ -143,13 +143,53 @@ window.setHotelStatus=async(id,status)=>{try{await api('/api/admin/hotels/'+id,{
 window.setBookingStatus=async(id,status)=>{try{await api('/api/admin/bookings/'+id,{method:'PUT',body:JSON.stringify({status})});toast('Статус брони обновлён');adminPanel()}catch(e){toast(e.message)}};
 
 async function loadHotels(query=''){try{hotels=await api('/api/hotels'+(query?'?city='+encodeURIComponent(query):''));renderHotels(hotels)}catch(e){$('#hotels').innerHTML='<p>Не удалось загрузить отели. Обновите страницу.</p>'}}
-function renderHotels(items){$('#resultCount').textContent='Найдено вариантов: '+items.length;$('#hotels').innerHTML=items.length?items.map(h=><article class="hotel"><div class="hotel-img"><img src="${h.image}" alt="${h.name}" loading="lazy"><span class="stars">${'★'.repeat(h.stars)}</span></div><div class="hotel-meta"><div><h3>${h.name}</h3><div class="place">${h.area}, ${h.city}</div></div><div class="price">${money(h.price)}<small> / ночь</small></div></div><p class="hotel-desc">${h.description}</p><button class="book" data-id="${h.id}">Подробнее и бронь ↗</button></article>).join(''):'Ничего не найдено. Попробуйте другой город.';document.querySelectorAll('.book').forEach(b=>b.onclick=()=>booking(b.dataset.id))}
-$('#searchForm').onsubmit=e=>{e.preventDefault();const a=$('#checkIn').value,b=$('#checkOut').value;if(b<=a){toast('Дата выезда должна быть позже даты заезда.');return}loadHotels($('#destination').value.trim());$('#stays').scrollIntoView({behavior:'smooth'})};
-function booking(id){const h=hotels.find(x=>x.id===id);if(!h)return;const ci=$('#checkIn').value,co=$('#checkOut').value,n=Math.max(1,Math.round((new Date(co)-new Date(ci))/86400000)),g=$('#guests').value;const opts=[1,2,3,4,5,6,7,8].map(x=>'<option '+(x==g?'selected':'')+'>'+x+'').join('');showModal('ВАШЕ БРОНИРОВАНИЕ'+h.name+''+h.area+', '+h.city+' · '+h.stars+' ★'+ci+' — '+co+' · ночей: '+n+' · гостей: '+g+'
-'+money(h.price)+' × '+n+' ноч. '+money(h.pricen)+'
-Дополнительные услуги оплачиваются при заселении.ДАТА ЗАЕЗДАДАТА ВЫЕЗДАГОСТЕЙ'+opts+'Забронировать · '+money(h.pricen)+'Оплата в демо-режиме (деньги не списываются).');$('#bookForm').onsubmit=async e=>{e.preventDefault();if(!currentUser){closeModal();authForm('login');toast('Войдите в аккаунт для бронирования.');return}const data=Object.fromEntries(new FormData(e.target));try{const r=await api('/api/bookings',{method:'POST',body:JSON.stringify({...data,hotelId:id})});closeModal();toast('Бронь '+r.booking.id+' создана!');bookings()}catch(err){toast(err.message)}}}
-async function bookings(){try{const rows=await api('/api/bookings');const stBook={confirmed:'Подтверждено',cancelled:'Отменено',pending_payment:'Ожидает оплаты'};const list=rows.length?rows.map(b=>''+(b.hotel?.name||'Отель')+'
-'+b.checkIn+' → '+b.checkOut+'
-'+money(b.total)+' · '+(stBook[b.status]||b.status)+'
-Номер брони: '+b.id+'').join(''):'У вас пока нет бронирований.';showModal('ЛИЧНЫЙ КАБИНЕТМои бронирования'+list)}catch(e){toast(e.message)}}
-async function init(){if(token){try{currentUser=await api('/api/me')}catch{token=null;localStorage.removeItem('staybook_token')}}updateAccount();await loadHotels()}init();
+function renderHotels(items){
+  $('#resultCount').textContent='Найдено вариантов: '+items.length;
+  const grid=$('#hotels');
+  grid.innerHTML='';
+  if(!items.length){grid.innerHTML='<p class="muted">Ничего не найдено. Попробуйте другой город.</p>';return;}
+  items.forEach(h=>{
+    const art=document.createElement('article');
+    art.className='hotel';
+    art.innerHTML='<div class="hotel-img"><img src="'+h.image+'" alt="'+h.name+'" loading="lazy"><span class="stars">'+'★'.repeat(h.stars)+'</span></div><div class="hotel-meta"><div><h3>'+h.name+'</h3><div class="place">'+h.area+', '+h.city+'</div></div><div class="price">'+money(h.price)+'<small> / ночь</small></div></div><p class="hotel-desc">'+h.description+'</p><button class="book">Подробнее и бронь ↗</button>';
+    art.querySelector('.book').onclick=()=>booking(h.id);
+    grid.appendChild(art);
+  });
+}
+
+$('#searchForm').onsubmit=e=>{
+  e.preventDefault();
+  const a=$('#checkIn').value,b=$('#checkOut').value;
+  if(b<=a){toast('Дата выезда должна быть позже даты заезда.');return;}
+  loadHotels($('#destination').value.trim());
+  $('#stays').scrollIntoView({behavior:'smooth'});
+};
+
+function booking(id){
+  const h=hotels.find(x=>x.id===id);if(!h)return;
+  const ci=$('#checkIn').value,co=$('#checkOut').value,n=Math.max(1,Math.round((new Date(co)-new Date(ci))/86400000)),g=$('#guests').value;
+  let opts='';for(let i=1;i<=8;i++)opts+='<option '+(i==g?'selected':'')+'>'+i+'</option>';
+  showModal('<div class="eyebrow">ВАШЕ БРОНИРОВАНИЕ</div><h2>'+h.name+'</h2><p>'+h.area+', '+h.city+' · '+h.stars+' ★</p><div class="booking-summary"><b>'+ci+'</b> — <b>'+co+'</b> · ночей: '+n+' · гостей: '+g+'<br>'+money(h.price)+' × '+n+' ноч. <b style="float:right">'+money(h.price*n)+'</b><br><span class="muted">Дополнительные услуги оплачиваются при заселении.</span></div><form id="bookForm"><div class="field"><label>ДАТА ЗАЕЗДА</label><input name="checkIn" type="date" value="'+ci+'" required></div><div class="field"><label>ДАТА ВЫЕЗДА</label><input name="checkOut" type="date" value="'+co+'" required></div><div class="field"><label>ГОСТЕЙ</label><select name="guests">'+opts+'</select></div><button class="btn btn-dark">Забронировать · '+money(h.price*n)+'</button></form><p class="muted">Оплата в демо-режиме (деньги не списываются).</p>');
+  $('#bookForm').onsubmit=async e=>{
+    e.preventDefault();
+    if(!currentUser){closeModal();authForm('login');toast('Войдите в аккаунт для бронирования.');return;}
+    const data=Object.fromEntries(new FormData(e.target));
+    try{const r=await api('/api/bookings',{method:'POST',body:JSON.stringify({...data,hotelId:id})});closeModal();toast('Бронь '+r.booking.id+' создана!');bookings();}catch(err){toast(err.message);}
+  };
+}
+
+async function bookings(){
+  try{
+    const rows=await api('/api/bookings');
+    const stBook={confirmed:'Подтверждено',cancelled:'Отменено',pending_payment:'Ожидает оплаты'};
+    const list=rows.length?rows.map(b=>'<div class="booking-summary"><b>'+(b.hotel&&b.hotel.name?b.hotel.name:'Отель')+'</b><br>'+b.checkIn+' → '+b.checkOut+'<br>'+money(b.total)+' · <b>'+(stBook[b.status]||b.status)+'</b><br><small class="muted">Номер брони: '+b.id+'</small></div>').join(''):'<p>У вас пока нет бронирований.</p>';
+    showModal('<div class="eyebrow">ЛИЧНЫЙ КАБИНЕТ</div><h2>Мои бронирования</h2>'+list);
+  }catch(e){toast(e.message);}
+}
+
+async function init(){
+  if(token){try{currentUser=await api('/api/me');}catch{token=null;localStorage.removeItem('staybook_token');}}
+  updateAccount();
+  await loadHotels();
+}
+init();
