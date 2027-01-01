@@ -8,14 +8,50 @@ const DATA = path.join(__dirname, 'data.json');
 const PUBLIC = path.join(__dirname, 'public');
 const SECRET = process.env.SESSION_SECRET || 'change-this-secret-before-production';
 const COMMISSION = Number(process.env.COMMISSION_RATE || 12);
+const SB_URL = (process.env.SUPABASE_URL || '').replace(/\/$/, '');
+const SB_KEY = process.env.SUPABASE_KEY || '';
 
-function load() {
-  if (!fs.existsSync(DATA)) fs.writeFileSync(DATA, JSON.stringify({users:[], hotels:seedHotels(), bookings:[]}, null, 2));
-  const db = JSON.parse(fs.readFileSync(DATA, 'utf8'));
-  db.hotels.forEach(h => { if (!h.status) h.status = 'approved'; });
-  return db;
+let memDb = null;
+
+async function initDb() {
+  if (SB_URL && SB_KEY) {
+    const r = await fetch(SB_URL + '/rest/v1/store?id=eq.main&select=data', {
+      headers: { apikey: SB_KEY, Authorization: 'Bearer ' + SB_KEY }
+    });
+    const rows = await r.json();
+    if (Array.isArray(rows) && rows.length > 0 && rows[0].data) {
+      memDb = rows[0].data;
+    } else {
+      memDb = { users: [], hotels: seedHotels(), bookings: [] };
+      await save(memDb);
+    }
+  } else {
+    if (!fs.existsSync(DATA)) fs.writeFileSync(DATA, JSON.stringify({ users: [], hotels: seedHotels(), bookings: [] }, null, 2));
+    memDb = JSON.parse(fs.readFileSync(DATA, 'utf8'));
+  }
+  memDb.hotels.forEach(h => { if (!h.status) h.status = 'approved'; });
 }
-function save(db) { fs.writeFileSync(DATA, JSON.stringify(db, null, 2)); }
+
+function load() { return memDb; }
+
+async function save(db) {
+  memDb = db;
+  if (SB_URL && SB_KEY) {
+    await fetch(SB_URL + '/rest/v1/store', {
+      method: 'POST',
+      headers: {
+        apikey: SB_KEY,
+        Authorization: 'Bearer ' + SB_KEY,
+        'Content-Type': 'application/json',
+        Prefer: 'resolution=merge-duplicates'
+      },
+      body: JSON.stringify({ id: 'main', data: db })
+    });
+  } else {
+    fs.writeFileSync(DATA, JSON.stringify(db, null, 2));
+  }
+}
+
 function seedHotels() {
  const u = 'https://unsplash.com';
  return [
@@ -71,7 +107,7 @@ const server=http.createServer(async(req,res)=>{
       status:user.role==='admin'?'approved':'pending',
       createdAt:new Date().toISOString()
     };
-    db.hotels.push(hotel);save(db);
+    db.hotels.push(hotel);await save(db);
     return send(res,201,{hotel,message:hotel.status==='approved'?'Property published immediately.':'Submitted for admin approval.'});
    }
    if(p==='/api/my-hotels'&&req.method==='GET'){
@@ -83,7 +119,7 @@ const server=http.createServer(async(req,res)=>{
     if(db.users.some(u=>u.email.toLowerCase()===b.email.toLowerCase()))return send(res,409,{error:'An account with this email already exists.'});
     const role=db.users.length===0?'admin':(b.role==='host'?'host':'guest');
     const u={id:crypto.randomUUID(),name:b.name,email:b.email.toLowerCase(),password:hash(b.password),role,createdAt:new Date().toISOString()};
-    db.users.push(u);save(db);return send(res,201,{token:token({id:u.id,exp:Date.now()+7*86400000}),user:safe(u)});
+    db.users.push(u);await save(db);return send(res,201,{token:token({id:u.id,exp:Date.now()+7*86400000}),user:safe(u)});
    }
    if(p==='/api/login'&&req.method==='POST'){
     const b=await body(req),u=db.users.find(x=>x.email===String(b.email||'').toLowerCase());
@@ -99,7 +135,7 @@ const server=http.createServer(async(req,res)=>{
     if(overlap)return send(res,409,{error:'Those dates are no longer available. Please choose other dates.'});
     const total=n*hotel.price,commission=Math.round(total*COMMISSION)/100;
     const booking={id:'SB-'+crypto.randomUUID().slice(0,8).toUpperCase(),userId:user.id,hotelId:hotel.id,checkIn:b.checkIn,checkOut:b.checkOut,guests,total,commission,hostPayout:total-commission,status:'pending_payment',createdAt:new Date().toISOString()};
-    db.bookings.push(booking);save(db);return send(res,201,{booking,notice:'Booking created. Payment is in demo mode; connect a payment provider before accepting real payments.'});
+    db.bookings.push(booking);await save(db);return send(res,201,{booking,notice:'Booking created. Payment is in demo mode; connect a payment provider before accepting real payments.'});
    }
    if(p==='/api/bookings'&&req.method==='GET'){
     if(!user)return send(res,401,{error:'Please sign in.'});
@@ -109,31 +145,31 @@ const server=http.createServer(async(req,res)=>{
    }
    if(p==='/api/admin/summary'&&req.method==='GET'){
     if(!user||user.role!=='admin')return send(res,403,{error:'Admin access required.'});
-    return send(res,200,{users:db.users.length,hotels:db.hotels.length,pendingHotels:db.hotels.filter(x=>x.status==='pending').length,bookings:db.bookings.length,revenue:db.bookings.filter(x=>x.status==='confirmed').reduce((a,x)=>a+x.commission,0),pending:db.bookings.filter(x=>x.status==='pending_payment').length});
-   }
-   if(p==='/api/admin/hotels'&&req.method==='GET'){
-    if(!user||user.role!=='admin')return send(res,403,{error:'Admin access required.'});
-    return send(res,200,db.hotels);
-   }
-   if(p.startsWith('/api/admin/hotels/')&&req.method==='PUT'){
-    if(!user||user.role!=='admin')return send(res,403,{error:'Admin access required.'});
-    const id=p.split('/').pop(),h=db.hotels.find(x=>x.id===id);if(!h)return send(res,404,{error:'Hotel not found.'});
-    const data=await body(req);if(!['approved','rejected','pending'].includes(data.status))return send(res,400,{error:'Invalid status.'});
-    h.status=data.status;save(db);return send(res,200,h);
-   }
+return send(res,200,{users:db.users.length,hotels:db.hotels.length,pendingHotels:db.hotels.filter(x=>x.status==='pending').length,bookings:db.bookings.length,revenue:db.bookings.filter(x=>x.status==='confirmed').reduce((a,x)=>a+x.commission,0),pending:db.bookings.filter(x=>x.status==='pending_payment').length});
+}
+if(p==='/api/admin/hotels'&&req.method==='GET'){
+if(!user||user.role!=='admin')return send(res,403,{error:'Admin access required.'});
+return send(res,200,db.hotels);
+}
+if(p.startsWith('/api/admin/hotels/')&&req.method==='PUT'){
+if(!user||user.role!=='admin')return send(res,403,{error:'Admin access required.'});
+const id=p.split('/').pop(),h=db.hotels.find(x=>x.id===id);if(!h)return send(res,404,{error:'Hotel not found.'});
+const data=await body(req);if(!['approved','rejected','pending'].includes(data.status))return send(res,400,{error:'Invalid status.'});
+h.status=data.status;await save(db);return send(res,200,h);
+}
 if(p.startsWith('/api/admin/bookings/')&&req.method==='PUT'){
 if(!user||user.role!=='admin')return send(res,403,{error:'Admin access required.'});
 const id=p.split('/').pop(),b=db.bookings.find(x=>x.id===id);if(!b)return send(res,404,{error:'Booking not found.'});
 const data=await body(req);if(!['confirmed','cancelled','pending_payment'].includes(data.status))return send(res,400,{error:'Invalid status.'});
-b.status=data.status;save(db);return send(res,200,b);
+b.status=data.status;await save(db);return send(res,200,b);
 }
 return send(res,404,{error:'API route not found.'});
 } catch(e){return send(res,500,{error:e.message||'Server error'});}
 }
-let file=p==='/'?'/index.html':p; file=path.resolve(PUBLIC,'.'+file); 
+let file=p==='/'?'/index.html':p; file=path.resolve(PUBLIC,'.'+file);
 if(!file.startsWith(PUBLIC)){res.writeHead(403);return res.end();}
 fs.readFile(file,(e,d)=>{if(e){res.writeHead(404);res.end('Not found');}else{const ext=path.extname(file);res.writeHead(200,{'Content-Type':({'.html':'text/html','.css':'text/css','.js':'text/javascript','.svg':'image/svg+xml','.jpg':'image/jpeg','.jpeg':'image/jpeg','.png':'image/png','.webp':'image/webp'}[ext]||'application/octet-stream')});res.end(d);}});
 });
-server.listen(PORT,()=>console.log('Staybook running on port ' + PORT));
-
-
+initDb().then(() => {
+server.listen(PORT, () => console.log('Staybook running on port ' + PORT));
+});
