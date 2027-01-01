@@ -122,17 +122,20 @@ const server=http.createServer(async(req,res)=>{
     const role=db.users.length===0?'admin':(b.role==='host'?'host':'guest');
     const u={id:crypto.randomUUID(),name:b.name,email:b.email.toLowerCase(),password:hash(b.password),role,createdAt:new Date().toISOString()};
     db.users.push(u);await save(db);return send(res,201,{token:token({id:u.id,exp:Date.now()+7*86400000}),user:safe(u)});
-      if(p==='/api/bookings'&&req.method==='POST'){
+         if(p==='/api/bookings'&&req.method==='POST'){
     if(!user)return send(res,401,{error:'Войдите в аккаунт для бронирования.'});
-    const b=await body(req),hotel=db.hotels.find(h=>h.id===b.hotelId&&h.status==='approved'),n=dateNights(b.checkIn,b.checkOut),guests=Number(b.guests||1);
+    const b=await body(req);
+    const hotel=db.hotels.find(h=>h.id===b.hotelId&&h.status==='approved');
+    const n=dateNights(b.checkIn,b.checkOut),guests=Number(b.guests||1);
     const phone=String(b.phone||'').trim();
-    if(!hotel||!b.checkIn||!b.checkOut||n<1||n>30||!Number.isInteger(guests)||guests<1||guests>8)return send(res,400,{error:'Выберите корректные даты и количество гостей.'});
+    if(!hotel||!b.checkIn||!b.checkOut||n<1||n>30||guests<1||guests>8)return send(res,400,{error:'Выберите корректные даты и гостей.'});
     if(phone.length<7)return send(res,400,{error:'Укажите номер телефона для связи.'});
     const overlap=db.bookings.some(x=>x.hotelId===hotel.id&&x.status!=='cancelled'&&b.checkIn<x.checkOut&&b.checkOut>x.checkIn);
-    if(overlap)return send(res,409,{error:'Эти даты уже заняты. Выберите другие даты.'});
+    if(overlap)return send(res,409,{error:'Эти даты уже заняты.'});
     const total=n*hotel.price,commission=Math.round(total*COMMISSION)/100;
     const booking={id:'SB-'+crypto.randomUUID().slice(0,8).toUpperCase(),userId:user.id,hotelId:hotel.id,checkIn:b.checkIn,checkOut:b.checkOut,guests,phone,comment:String(b.comment||'').trim(),total,commission,hostPayout:total-commission,status:'pending_payment',createdAt:new Date().toISOString()};
-    db.bookings.push(booking);await save(db);return send(res,201,{booking,notice:'Заявка на бронирование создана!'});
+    db.bookings.push(booking);await save(db);
+    return send(res,201,{booking,notice:'Заявка создана!'});
    }
    if(p==='/api/bookings'&&req.method==='GET'){
     if(!user)return send(res,401,{error:'Please sign in.'});
