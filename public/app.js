@@ -108,41 +108,17 @@ async function adminPanel(){
   try{
     const [sum,allHotels,allBookings]=await Promise.all([api('/api/admin/summary'),api('/api/admin/hotels'),api('/api/bookings')]);
     const stHotel={approved:'ОДОБРЕН',pending:'НА ПРОВЕРКЕ',rejected:'ОТКЛОНЁН'};
-    const stBook={confirmed:'Подтверждено',cancelled:'Отменено',pending_payment:'Ожидает оплаты'};
-    showModal(`
-      <div class="eyebrow">АДМИНИСТРИРОВАНИЕ</div>
-      <h2>Обзор платформы</h2>
-      <div class="booking-summary">Пользователей: <b>${sum.users}</b> · Отелей: <b>${sum.hotels}</b> (На проверке: <b>${sum.pendingHotels}</b>)<br>Бронирований: <b>${sum.bookings}</b> · Доход (комиссия): <b>${money(sum.revenue)}</b></div>
-      <h3>Модерация отелей</h3>
-      ${allHotels.map(h=>`
-        <div class="booking-summary">
-          <b>${h.name}</b> (${h.city}, ${h.area}) · ${money(h.price)}/ночь<br>
-          Статус: <b>${stHotel[h.status]||h.status}</b>
-          <div style="margin-top:8px;display:flex;gap:8px">
-            ${h.status!=='approved'?`<button class="btn btn-dark" onclick="setHotelStatus('${h.id}','approved')">Одобрить</button>`:''}
-            ${h.status!=='rejected'?`<button class="btn btn-outline" onclick="setHotelStatus('${h.id}','rejected')">Отклонить</button>`:''}
-          </div>
-        </div>
-      `).join('')}
-      <h3>Последние бронирования</h3>
-      ${allBookings.length?allBookings.map(b=>`
-        <div class="booking-summary">
-          <b>${b.hotel?.name||'Отель'}</b> (${b.guest||'Гость'})<br>
-          ${b.checkIn} → ${b.checkOut} · ${money(b.total)} · <b>${stBook[b.status]||b.status}</b>
-          <div style="margin-top:8px;display:flex;gap:8px">
-            ${b.status!=='confirmed'?`<button class="btn btn-dark" onclick="setBookingStatus('${b.id}','confirmed')">Подтвердить</button>`:''}
-            ${b.status!=='cancelled'?`<button class="btn btn-outline" onclick="setBookingStatus('${b.id}','cancelled')">Отменить</button>`:''}
-          </div>
-        </div>
-      `).join(''):'<p class="muted">Бронирований пока нет.</p>'}
-    `);
-  }catch(e){toast(e.message)}
+    const stBook={confirmed:'Подтверждено',cancelled:'Отменено',pending_payment:'Новая заявка'};
+    const hotelsHtml=allHotels.map(h=>'<div class="booking-summary"><b>'+h.name+'</b> ('+h.city+', '+h.area+') · '+money(h.price)+'/ночь<br>Статус: <b>'+(stHotel[h.status]||h.status)+'</b><div style="margin-top:8px;display:flex;gap:8px">'+(h.status!=='approved'?'<button class="btn btn-dark" onclick="setHotelStatus(\''+h.id+'\',\'approved\')">Одобрить</button>':'')+(h.status!=='rejected'?'<button class="btn btn-outline" onclick="setHotelStatus(\''+h.id+'\',\'rejected\')">Отклонить</button>':'')+'</div></div>').join('');
+    const bookingsHtml=allBookings.length?allBookings.map(b=>'<div class="booking-summary"><b>'+(b.hotel&&b.hotel.name?b.hotel.name:'Отель')+'</b> — '+(b.guest||'Гость')+'<br>Телефон: <b>'+(b.phone||'Не указан')+'</b>'+(b.comment?'<br>Комментарий: '+b.comment:'')+'<br>'+b.checkIn+' → '+b.checkOut+' · Всего: '+money(b.total)+' (Ваша комиссия: <b>'+money(b.commission)+'</b>)<br>Статус: <b>'+(stBook[b.status]||b.status)+'</b><div style="margin-top:8px;display:flex;gap:8px">'+(b.status!=='confirmed'?'<button class="btn btn-dark" onclick="setBookingStatus(\''+b.id+'\',\'confirmed\')">Подтвердить</button>':'')+(b.status!=='cancelled'?'<button class="btn btn-outline" onclick="setBookingStatus(\''+b.id+'\',\'cancelled\')">Отменить</button>':'')+'</div></div>').join(''):'<p class="muted">Заявок пока нет.</p>';
+    showModal('<div class="eyebrow">АДМИНИСТРИРОВАНИЕ</div><h2>Обзор платформы</h2><div class="booking-summary">Пользователей: <b>'+sum.users+'</b> · Отелей: <b>'+sum.hotels+'</b> (На проверке: <b>'+sum.pendingHotels+'</b>)<br>Заявок: <b>'+sum.bookings+'</b> · Комиссия с подтверждённых: <b>'+money(sum.revenue)+'</b></div><h3>Модерация отелей</h3>'+hotelsHtml+'<h3>Заявки на бронирование</h3>'+bookingsHtml);
+  }catch(e){toast(e.message);}
 }
 
-window.setHotelStatus=async(id,status)=>{try{await api('/api/admin/hotels/'+id,{method:'PUT',body:JSON.stringify({status})});toast('Статус отеля обновлён');await loadHotels();adminPanel()}catch(e){toast(e.message)}};
-window.setBookingStatus=async(id,status)=>{try{await api('/api/admin/bookings/'+id,{method:'PUT',body:JSON.stringify({status})});toast('Статус брони обновлён');adminPanel()}catch(e){toast(e.message)}};
+window.setHotelStatus=async(id,status)=>{try{await api('/api/admin/hotels/'+id,{method:'PUT',body:JSON.stringify({status})});toast('Статус отеля обновлён');await loadHotels();adminPanel();}catch(e){toast(e.message);}};
+window.setBookingStatus=async(id,status)=>{try{await api('/api/admin/bookings/'+id,{method:'PUT',body:JSON.stringify({status})});toast('Статус заявки обновлён');adminPanel();}catch(e){toast(e.message);}};
 
-async function loadHotels(query=''){try{hotels=await api('/api/hotels'+(query?'?city='+encodeURIComponent(query):''));renderHotels(hotels)}catch(e){$('#hotels').innerHTML='<p>Не удалось загрузить отели. Обновите страницу.</p>'}}
+async function loadHotels(query=''){try{hotels=await api('/api/hotels'+(query?'?city='+encodeURIComponent(query):''));renderHotels(hotels);}catch(e){$('#hotels').innerHTML='<p>Не удалось загрузить отели. Обновите страницу.</p>';}}
 function renderHotels(items){
   $('#resultCount').textContent='Найдено вариантов: '+items.length;
   const grid=$('#hotels');
@@ -151,7 +127,7 @@ function renderHotels(items){
   items.forEach(h=>{
     const art=document.createElement('article');
     art.className='hotel';
-    art.innerHTML='<div class="hotel-img"><img src="'+h.image+'" alt="'+h.name+'" loading="lazy"><span class="stars">'+'★'.repeat(h.stars)+'</span></div><div class="hotel-meta"><div><h3>'+h.name+'</h3><div class="place">'+h.area+', '+h.city+'</div></div><div class="price">'+money(h.price)+'<small> / ночь</small></div></div><p class="hotel-desc">'+h.description+'</p><button class="book">Подробнее и бронь ↗</button>';
+    art.innerHTML='<div class="hotel-img"><img src="'+h.image+'" alt="'+h.name+'" loading="lazy"><span class="stars">'+'★'.repeat(h.stars)+'</span></div><div class="hotel-meta"><div><h3>'+h.name+'</h3><div class="place">'+h.area+', '+h.city+'</div></div><div class="price">'+money(h.price)+'<small> / ночь</small></div></div><p class="hotel-desc">'+h.description+'</p><button class="book">Забронировать ↗</button>';
     art.querySelector('.book').onclick=()=>booking(h.id);
     grid.appendChild(art);
   });
@@ -168,22 +144,23 @@ $('#searchForm').onsubmit=e=>{
 function booking(id){
   const h=hotels.find(x=>x.id===id);if(!h)return;
   const ci=$('#checkIn').value,co=$('#checkOut').value,n=Math.max(1,Math.round((new Date(co)-new Date(ci))/86400000)),g=$('#guests').value;
+  const total=h.price*n;
   let opts='';for(let i=1;i<=8;i++)opts+='<option '+(i==g?'selected':'')+'>'+i+'</option>';
-  showModal('<div class="eyebrow">ВАШЕ БРОНИРОВАНИЕ</div><h2>'+h.name+'</h2><p>'+h.area+', '+h.city+' · '+h.stars+' ★</p><div class="booking-summary"><b>'+ci+'</b> — <b>'+co+'</b> · ночей: '+n+' · гостей: '+g+'<br>'+money(h.price)+' × '+n+' ноч. <b style="float:right">'+money(h.price*n)+'</b><br><span class="muted">Дополнительные услуги оплачиваются при заселении.</span></div><form id="bookForm"><div class="field"><label>ДАТА ЗАЕЗДА</label><input name="checkIn" type="date" value="'+ci+'" required></div><div class="field"><label>ДАТА ВЫЕЗДА</label><input name="checkOut" type="date" value="'+co+'" required></div><div class="field"><label>ГОСТЕЙ</label><select name="guests">'+opts+'</select></div><button class="btn btn-dark">Забронировать · '+money(h.price*n)+'</button></form><p class="muted">Оплата в демо-режиме (деньги не списываются).</p>');
+  showModal('<div class="eyebrow">БРОНИРОВАНИЕ БЕЗ ПРЕДОПЛАТЫ</div><h2>'+h.name+'</h2><p>'+h.area+', '+h.city+' · '+h.stars+' ★</p><div class="booking-summary"><b>'+ci+'</b> — <b>'+co+'</b> · ночей: '+n+' · гостей: '+g+'<br>Итого к оплате при заселении: <b>'+money(total)+'</b></div><form id="bookForm"><div class="field"><label>ДАТА ЗАЕЗДА</label><input name="checkIn" type="date" value="'+ci+'" required></div><div class="field"><label>ДАТА ВЫЕЗДА</label><input name="checkOut" type="date" value="'+co+'" required></div><div class="field"><label>ГОСТЕЙ</label><select name="guests">'+opts+'</select></div><div class="field"><label>ВАШ ТЕЛЕФОН ДЛЯ СВЯЗИ *</label><input name="phone" type="tel" placeholder="+7 (999) 000-00-00" required></div><div class="field"><label>ПОЖЕЛАНИЯ (НЕОБЯЗАТЕЛЬНО)</label><input name="comment" placeholder="Время заезда, вопросы..."></div><button class="btn btn-dark">Оставить заявку на бронь</button></form><p class="muted">Оплата производится напрямую в отеле при заселении.</p>');
   $('#bookForm').onsubmit=async e=>{
     e.preventDefault();
-    if(!currentUser){closeModal();authForm('login');toast('Войдите в аккаунт для бронирования.');return;}
+    if(!currentUser){closeModal();authForm('login');toast('Войдите в аккаунт для отправки заявки.');return;}
     const data=Object.fromEntries(new FormData(e.target));
-    try{const r=await api('/api/bookings',{method:'POST',body:JSON.stringify({...data,hotelId:id})});closeModal();toast('Бронь '+r.booking.id+' создана!');bookings();}catch(err){toast(err.message);}
+    try{const r=await api('/api/bookings',{method:'POST',body:JSON.stringify({...data,hotelId:id})});closeModal();toast('Заявка '+r.booking.id+' отправлена! Ожидайте звонка.');bookings();}catch(err){toast(err.message);}
   };
 }
 
 async function bookings(){
   try{
     const rows=await api('/api/bookings');
-    const stBook={confirmed:'Подтверждено',cancelled:'Отменено',pending_payment:'Ожидает оплаты'};
-    const list=rows.length?rows.map(b=>'<div class="booking-summary"><b>'+(b.hotel&&b.hotel.name?b.hotel.name:'Отель')+'</b><br>'+b.checkIn+' → '+b.checkOut+'<br>'+money(b.total)+' · <b>'+(stBook[b.status]||b.status)+'</b><br><small class="muted">Номер брони: '+b.id+'</small></div>').join(''):'<p>У вас пока нет бронирований.</p>';
-    showModal('<div class="eyebrow">ЛИЧНЫЙ КАБИНЕТ</div><h2>Мои бронирования</h2>'+list);
+    const stBook={confirmed:'Подтверждено',cancelled:'Отменено',pending_payment:'Новая заявка'};
+    const list=rows.length?rows.map(b=>'<div class="booking-summary"><b>'+(b.hotel&&b.hotel.name?b.hotel.name:'Отель')+'</b>'+(b.guest?' · Гость: '+b.guest:'')+(b.phone?' ('+b.phone+')':'')+'<br>'+b.checkIn+' → '+b.checkOut+'<br>Стоимость: <b>'+money(b.total)+'</b> · Статус: <b>'+(stBook[b.status]||b.status)+'</b><br><small class="muted">Номер заявки: '+b.id+'</small></div>').join(''):'<p>У вас пока нет заявок.</p>';
+    showModal('<div class="eyebrow">ЛИЧНЫЙ КАБИНЕТ</div><h2>Мои заявки и брони</h2>'+list);
   }catch(e){toast(e.message);}
 }
 
