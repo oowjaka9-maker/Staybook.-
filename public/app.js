@@ -170,3 +170,28 @@ async function init(){
   await loadHotels();
 }
 init();
+function openContract(e){
+  if(e)e.preventDefault();
+  showModal(
+    '<div class="eyebrow">ДЛЯ ВЛАДЕЛЬЦЕВ ОТЕЛЕЙ</div>'+
+    '<h2>Агентский договор (комиссия 12%)</h2>'+
+    '<p>Размещение объекта на платформе Staybook бесплатное. Комиссия 12% оплачивается только за фактически состоявшиеся заезды.</p>'+
+    '<div class="booking-summary" style="max-height:280px;overflow-y:auto;font-size:13px;line-height:1.5">'+
+    '<b>ДОГОВОР ОКАЗАНИЯ УСЛУГ ПО ПРИВЛЕЧЕНИЮ КЛИЕНТОВ № ____</b><br>'+
+    'г. (Название) · «___» __________ 2027 г.<br><br>'+
+    '<b>1. Предмет договора:</b> Агент (платформа Staybook) обязуется за вознаграждение размещать информацию об объекте Принципала (Отеля) и передавать заявки от гостей. Оплата проживания производится гостем непосредственно в отеле при заселении.<br><br>'+
+    '<b>2. Обязанности сторон:</b> Агент публикует объект после проверки и передаёт контакты гостей. Отель обязуется связываться с гостями, обеспечивать заселение по ценам сайта и сообщать о фактическом заезде в течение 24 часов.<br><br>'+
+    '<b>3. Вознаграждение (12%):</b> Комиссия Агента составляет <b>12%</b> от стоимости проживания по каждой состоявшейся заявке. Сверка проводится до 5-го числа следующего месяца, оплата комиссии — в течение 3 рабочих дней.<br><br>'+
+    '<b>4. Срок действия:</b> Договор действует бессрочно и может быть расторгнут любой стороной с уведомлением за 10 дней после полного взаиморасчёта.'+
+    '</div>'+
+    '<div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:12px">'+
+    '<button class="btn btn-dark" onclick="closeModal();if(currentUser&&(currentUser.role===\'host\'||currentUser.role===\'admin\'))hostPanel();else authForm(\'register\',\'host\');">Зарегистрировать отель ↗</button>'+
+    '<button class="btn btn-outline" onclick="window.print()">Распечатать / Сохранить PDF</button>'+
+    '</div>'
+  );
+}
+['contractNav','contractStep','contractBtn','contractFoot'].forEach(id=>{
+  const el=document.getElementById(id);
+  if(el)el.onclick=openContract;
+});
+
