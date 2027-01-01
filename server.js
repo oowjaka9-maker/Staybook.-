@@ -134,5 +134,6 @@ let file=p==='/'?'/index.html':p; file=path.resolve(PUBLIC,'.'+file);
 if(!file.startsWith(PUBLIC)){res.writeHead(403);return res.end();}
 fs.readFile(file,(e,d)=>{if(e){res.writeHead(404);res.end('Not found');}else{const ext=path.extname(file);res.writeHead(200,{'Content-Type':({'.html':'text/html','.css':'text/css','.js':'text/javascript','.svg':'image/svg+xml','.jpg':'image/jpeg','.jpeg':'image/jpeg','.png':'image/png','.webp':'image/webp'}[ext]||'application/octet-stream')});res.end(d);}});
 });
-server.listen(PORT,()=>console.log(Staybook running at http://localhost:${PORT}));
+server.listen(PORT,()=>console.log('Staybook running on port ' + PORT));
+
 
