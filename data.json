@@ -1,0 +1,74 @@
+{
+  "users": [],
+  "hotels": [
+    {
+      "id": "h1",
+      "name": "The Rowan House",
+      "city": "London",
+      "country": "United Kingdom",
+      "area": "Covent Garden",
+      "stars": 4,
+      "price": 189,
+      "description": "A calm boutique stay in the heart of the city, close to theatres, cafés and galleries.",
+      "amenities": [
+        "Wi-Fi",
+        "Breakfast",
+        "Air conditioning"
+      ],
+      "image": "https://images.unsplash.com/photo-1566073771259-6a8506099945?w=1200",
+      "rooms": 8
+    },
+    {
+      "id": "h2",
+      "name": "Northbank Studio Hotel",
+      "city": "London",
+      "country": "United Kingdom",
+      "area": "South Bank",
+      "stars": 4,
+      "price": 145,
+      "description": "Contemporary rooms, thoughtful details and easy access to the river.",
+      "amenities": [
+        "Wi-Fi",
+        "Gym",
+        "Restaurant"
+      ],
+      "image": "https://images.unsplash.com/photo-1542314831-068cd1dbfeeb?w=1200",
+      "rooms": 12
+    },
+    {
+      "id": "h3",
+      "name": "Maison Alder",
+      "city": "Bath",
+      "country": "United Kingdom",
+      "area": "City Centre",
+      "stars": 5,
+      "price": 225,
+      "description": "An intimate heritage hotel with elegant interiors and a peaceful courtyard.",
+      "amenities": [
+        "Wi-Fi",
+        "Breakfast",
+        "Spa"
+      ],
+      "image": "https://images.unsplash.com/photo-1571896349842-33c89424de2d?w=1200",
+      "rooms": 5
+    },
+    {
+      "id": "h4",
+      "name": "Harbour & Pine",
+      "city": "Edinburgh",
+      "country": "United Kingdom",
+      "area": "Old Town",
+      "stars": 4,
+      "price": 162,
+      "description": "Warm hospitality and beautiful views, moments from the historic centre.",
+      "amenities": [
+        "Wi-Fi",
+        "Breakfast",
+        "Parking"
+      ],
+      "image": "https://images.unsplash.com/photo-1564501049412-61c2a3083791?w=1200",
+      "rooms": 7
+    }
+  ],
+  "bookings": []
+}
