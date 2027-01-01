@@ -15,10 +15,12 @@ let memDb = null;
 
 async function initDb() {
   if (SB_URL && SB_KEY) {
+    console.log('Connecting to Supabase:', SB_URL);
     const r = await fetch(SB_URL + '/rest/v1/store?id=eq.main&select=data', {
       headers: { apikey: SB_KEY, Authorization: 'Bearer ' + SB_KEY }
     });
     const rows = await r.json();
+    console.log('Supabase response:', r.status, JSON.stringify(rows).slice(0, 120));
     if (Array.isArray(rows) && rows.length > 0 && rows[0].data) {
       memDb = rows[0].data;
     } else {
@@ -26,7 +28,12 @@ async function initDb() {
       await save(memDb);
     }
   } else {
+    console.log('Supabase env missing, using local data.json');
     if (!fs.existsSync(DATA)) fs.writeFileSync(DATA, JSON.stringify({ users: [], hotels: seedHotels(), bookings: [] }, null, 2));
+    memDb = JSON.parse(fs.readFileSync(DATA, 'utf8'));
+  }
+  memDb.hotels.forEach(h => { if (!h.status) h.status = 'approved'; });
+}
     memDb = JSON.parse(fs.readFileSync(DATA, 'utf8'));
   }
   memDb.hotels.forEach(h => { if (!h.status) h.status = 'approved'; });
