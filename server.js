@@ -31,14 +31,9 @@ async function initDb() {
     console.log('Supabase env missing, using local data.json');
     if (!fs.existsSync(DATA)) fs.writeFileSync(DATA, JSON.stringify({ users: [], hotels: seedHotels(), bookings: [] }, null, 2));
     memDb = JSON.parse(fs.readFileSync(DATA, 'utf8'));
-  }
-  memDb.hotels.forEach(h => { if (!h.status) h.status = 'approved'; });
 }
-    memDb = JSON.parse(fs.readFileSync(DATA, 'utf8'));
-  }
-  memDb.hotels.forEach(h => { if (!h.status) h.status = 'approved'; });
+    memDb.hotels.forEach(h => { if (!h.status) h.status = 'approved'; });
 }
-
 function load() { return memDb; }
 
 async function save(db) {
